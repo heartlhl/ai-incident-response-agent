@@ -65,7 +65,7 @@ Timeout-heavy logs and trace dependency concentration indicate that the user-fac
 - Compare client-side timeout values with dependency p95/p99 latency.
 - Enable circuit breaker or fallback for the dependency in a controlled rollout.
 
-### 4. Cache, token, or authorization path regression (38%)
+### 4. Cache, token, or authorization path regression (58%)
 
 Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.
 
@@ -73,6 +73,7 @@ Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked 
 
 - Logs mention cache/auth/permission failures
 - Error metric anomaly: error_rate_pct peaked at 5.1
+- Logs include hard failure signals on the auth/cache path
 
 **Validation checks**
 
@@ -252,11 +253,12 @@ Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked 
     {
       "hypothesis_id": "HYP-CACHE-AUTH",
       "title": "Cache, token, or authorization path regression",
-      "confidence": 0.38,
+      "confidence": 0.58,
       "primary_service": "payment-api",
       "evidence": [
         "Logs mention cache/auth/permission failures",
-        "Error metric anomaly: error_rate_pct peaked at 5.1"
+        "Error metric anomaly: error_rate_pct peaked at 5.1",
+        "Logs include hard failure signals on the auth/cache path"
       ],
       "why": "Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.",
       "suggested_validation": [

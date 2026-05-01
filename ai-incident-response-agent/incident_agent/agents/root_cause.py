@@ -177,8 +177,19 @@ class RootCauseAgent(Agent):
             for item in changes
             if any(keyword in {"cache", "auth", "permission"} for keyword in item.get("keywords", []))
         ]
-        error_anomalies = [item for item in anomalies if "error" in item["metric"].lower()]
-        score = 0.08 + (0.22 if cache_or_auth else 0) + (0.18 if related_changes else 0) + (0.08 if error_anomalies else 0)
+        error_anomalies = [
+            item
+            for item in anomalies
+            if "error" in item["metric"].lower() or "5xx" in item["metric"].lower()
+        ]
+        hard_error_signal = any(word in log_text for word in ["5xx", "500", "exception", "failed"])
+        score = (
+            0.12
+            + (0.28 if cache_or_auth else 0)
+            + (0.26 if related_changes else 0)
+            + (0.12 if error_anomalies else 0)
+            + (0.06 if hard_error_signal else 0)
+        )
         evidence = []
         if cache_or_auth:
             evidence.append("Logs mention cache/auth/permission failures")
@@ -186,6 +197,8 @@ class RootCauseAgent(Agent):
             evidence.append(f"Recent cache/auth related change: {related_changes[0]['service']} {related_changes[0]['version']}")
         if error_anomalies:
             evidence.append(f"Error metric anomaly: {error_anomalies[0]['metric']} peaked at {error_anomalies[0]['peak']}")
+        if hard_error_signal:
+            evidence.append("Logs include hard failure signals on the auth/cache path")
         return Hypothesis(
             hypothesis_id="HYP-CACHE-AUTH",
             title="Cache, token, or authorization path regression",

@@ -28,8 +28,14 @@ class PipelineTests(unittest.TestCase):
 
     def test_checkout_case_prefers_cache_auth_hypothesis(self) -> None:
         report = IncidentOrchestrator().analyze(DATA / "checkout_5xx")
-        titles = [item.title for item in report.hypotheses[:2]]
-        self.assertTrue(any("Cache" in title or "authorization" in title for title in titles))
+        self.assertEqual(report.hypotheses[0].hypothesis_id, "HYP-CACHE-AUTH")
+
+    def test_html_report_is_rendered_as_structured_html(self) -> None:
+        report = IncidentOrchestrator().analyze(DATA / "payment_timeout")
+        html = report.artifacts["report_html"]
+        self.assertIn("<article class=\"report\">", html)
+        self.assertIn("<h2>Executive Summary</h2>", html)
+        self.assertNotIn("<pre># Incident Report", html)
 
 
 if __name__ == "__main__":

@@ -99,6 +99,14 @@ This is not just a dashboard. Each agent owns a bounded reasoning task and emits
 - Risk Agent proposes emergency actions with blast-radius notes and rollback risk.
 - Report Agent creates an executive summary and a postmortem-ready report.
 
+## Review And Submission Materials
+
+Chinese submission-ready materials are included:
+
+- [Project description](docs/submission-description.md)
+- [Evidence upload guide](docs/evidence-upload-guide.md)
+- [Architecture notes](docs/architecture.md)
+
 ## Optional LLM Adapter
 
 The default engine is deterministic and safe to run offline. To experiment with an OpenAI-compatible endpoint, set:

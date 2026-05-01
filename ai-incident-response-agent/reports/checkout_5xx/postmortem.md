@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-SEV3 incident affecting checkout-api. Observed impact: Returning customers intermittently failed to place orders; Checkout API produced 500 responses on token validation path. The leading hypothesis is 'Recent deployment introduced a behavioral regression' with 81% confidence. Recommended next move: execute containment and validate the top hypothesis before broad rollback.
+SEV3 incident affecting checkout-api. Observed impact: Returning customers intermittently failed to place orders; Checkout API produced 500 responses on token validation path. The leading hypothesis is 'Cache, token, or authorization path regression' with 84% confidence. Recommended next move: execute containment and validate the top hypothesis before broad rollback.
 
 ## Incident Facts
 
@@ -15,7 +15,24 @@ SEV3 incident affecting checkout-api. Observed impact: Returning customers inter
 
 ## Ranked Root-Cause Hypotheses
 
-### 1. Recent deployment introduced a behavioral regression (81%)
+### 1. Cache, token, or authorization path regression (84%)
+
+Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.
+
+**Evidence**
+
+- Logs mention cache/auth/permission failures
+- Recent cache/auth related change: checkout-api 5.7.0
+- Error metric anomaly: checkout_5xx_rate_pct peaked at 6.2
+- Logs include hard failure signals on the auth/cache path
+
+**Validation checks**
+
+- Inspect cache hit rate, token verification latency, and authorization error classes.
+- Check whether invalidating cache entries or rolling back config resolves symptoms.
+- Replay a known failing request with full auth debug logs enabled.
+
+### 2. Recent deployment introduced a behavioral regression (81%)
 
 Temporal proximity plus risky change semantics make the deployment a plausible causal trigger.
 
@@ -30,21 +47,6 @@ Temporal proximity plus risky change semantics make the deployment a plausible c
 - Diff the deployed version against the previous stable version.
 - Run the failing path against the previous build in staging.
 - Check whether rollback or disabling the related feature flag reduces errors.
-
-### 2. Cache, token, or authorization path regression (48%)
-
-Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.
-
-**Evidence**
-
-- Logs mention cache/auth/permission failures
-- Recent cache/auth related change: checkout-api 5.7.0
-
-**Validation checks**
-
-- Inspect cache hit rate, token verification latency, and authorization error classes.
-- Check whether invalidating cache entries or rolling back config resolves symptoms.
-- Replay a known failing request with full auth debug logs enabled.
 
 ### 3. Downstream dependency latency or timeout cascade (45%)
 
@@ -124,15 +126,15 @@ The strongest combined signal links elevated latency/errors with pool-related lo
 - Risk: low
 - Rollback: If checks do not match, move to the next ranked hypothesis.
 
-### ACT-003: Canary rollback or config restore for checkout-api
+### ACT-003: Add temporary capacity guardrails for checkout-api
 
 - Phase: mitigation
-- Owner: release-manager
-- Priority: P0
-- Check: Rollback one canary shard or restore the previous config; compare 5xx, latency, and pool wait for 10 minutes.
-- Expected effect: Confirms whether the recent change is causal while limiting blast radius.
+- Owner: platform-oncall
+- Priority: P1
+- Check: Scale replicas, protect critical endpoints, and rate-limit noncritical batch traffic.
+- Expected effect: Reduces saturation while root cause is being confirmed.
 - Risk: medium
-- Rollback: Re-apply the new version/config only after metrics remain stable.
+- Rollback: Return capacity and rate limits to normal after 30 minutes of stable metrics.
 
 ### ACT-004: Define recovery SLO and exit criteria
 
@@ -173,6 +175,27 @@ The strongest combined signal links elevated latency/errors with pool-related lo
 {
   "hypotheses": [
     {
+      "hypothesis_id": "HYP-CACHE-AUTH",
+      "title": "Cache, token, or authorization path regression",
+      "confidence": 0.84,
+      "primary_service": "checkout-api",
+      "evidence": [
+        "Logs mention cache/auth/permission failures",
+        "Recent cache/auth related change: checkout-api 5.7.0",
+        "Error metric anomaly: checkout_5xx_rate_pct peaked at 6.2",
+        "Logs include hard failure signals on the auth/cache path"
+      ],
+      "why": "Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.",
+      "suggested_validation": [
+        "Inspect cache hit rate, token verification latency, and authorization error classes.",
+        "Check whether invalidating cache entries or rolling back config resolves symptoms.",
+        "Replay a known failing request with full auth debug logs enabled."
+      ],
+      "counter_evidence": [
+        "If failures are not correlated with auth/cache code paths, downgrade this hypothesis."
+      ]
+    },
+    {
       "hypothesis_id": "HYP-DEPLOY-REGRESSION",
       "title": "Recent deployment introduced a behavioral regression",
       "confidence": 0.806,
@@ -190,25 +213,6 @@ The strongest combined signal links elevated latency/errors with pool-related lo
       ],
       "counter_evidence": [
         "If the same symptoms started before the change, deployment causality is unlikely."
-      ]
-    },
-    {
-      "hypothesis_id": "HYP-CACHE-AUTH",
-      "title": "Cache, token, or authorization path regression",
-      "confidence": 0.48,
-      "primary_service": "checkout-api",
-      "evidence": [
-        "Logs mention cache/auth/permission failures",
-        "Recent cache/auth related change: checkout-api 5.7.0"
-      ],
-      "why": "Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.",
-      "suggested_validation": [
-        "Inspect cache hit rate, token verification latency, and authorization error classes.",
-        "Check whether invalidating cache entries or rolling back config resolves symptoms.",
-        "Replay a known failing request with full auth debug logs enabled."
-      ],
-      "counter_evidence": [
-        "If failures are not correlated with auth/cache code paths, downgrade this hypothesis."
       ]
     },
     {
@@ -278,13 +282,13 @@ The strongest combined signal links elevated latency/errors with pool-related lo
     {
       "action_id": "ACT-003",
       "phase": "mitigation",
-      "title": "Canary rollback or config restore for checkout-api",
-      "owner": "release-manager",
-      "priority": "P0",
-      "command_or_check": "Rollback one canary shard or restore the previous config; compare 5xx, latency, and pool wait for 10 minutes.",
-      "expected_effect": "Confirms whether the recent change is causal while limiting blast radius.",
+      "title": "Add temporary capacity guardrails for checkout-api",
+      "owner": "platform-oncall",
+      "priority": "P1",
+      "command_or_check": "Scale replicas, protect critical endpoints, and rate-limit noncritical batch traffic.",
+      "expected_effect": "Reduces saturation while root cause is being confirmed.",
       "risk": "medium",
-      "rollback": "Re-apply the new version/config only after metrics remain stable.",
+      "rollback": "Return capacity and rate limits to normal after 30 minutes of stable metrics.",
       "status": "proposed"
     },
     {
@@ -317,7 +321,7 @@ The strongest combined signal links elevated latency/errors with pool-related lo
       {
         "action": "rollback_recent_deployment",
         "risk": "medium",
-        "benefit": "high",
+        "benefit": "medium",
         "preconditions": [
           "Identify exact version",
           "Confirm database migrations are backward compatible"

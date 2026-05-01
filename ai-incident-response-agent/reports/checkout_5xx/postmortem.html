@@ -5,185 +5,202 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Checkout 5xx spike after auth cache rollout</title>
   <style>
-    body { font-family: Inter, Segoe UI, Arial, sans-serif; margin: 0; color: #19202a; background: #f5f7fb; }
-    main { max-width: 980px; margin: 0 auto; padding: 32px; background: #fff; min-height: 100vh; }
-    pre { white-space: pre-wrap; line-height: 1.55; font-size: 14px; }
+    :root { --ink: #1d232f; --muted: #657184; --line: #d9e0ea; --accent: #0f8b8d; --bg: #f3f5f8; }
+    body { font-family: Inter, Segoe UI, Arial, sans-serif; margin: 0; color: var(--ink); background: var(--bg); }
+    main { max-width: 1080px; margin: 0 auto; padding: 34px; background: #fff; min-height: 100vh; box-shadow: 0 20px 70px rgba(30, 41, 59, 0.08); }
+    h1 { margin: 0 0 18px; font-size: 30px; line-height: 1.2; }
+    h2 { margin: 30px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 20px; }
+    h3 { margin: 22px 0 8px; font-size: 17px; color: #103f5c; }
+    p { line-height: 1.65; margin: 10px 0; }
+    ul { margin: 8px 0 14px; padding-left: 22px; line-height: 1.6; }
+    li { margin: 4px 0; }
+    strong { color: #0f5e66; }
+    pre { white-space: pre-wrap; overflow: auto; background: #111827; color: #e5e7eb; padding: 16px; border-radius: 8px; line-height: 1.55; }
+    .report { border-left: 5px solid var(--accent); padding-left: 22px; }
   </style>
 </head>
-<body><main><pre># Incident Report: Checkout 5xx spike after auth cache rollout
-
-## Executive Summary
-
-SEV3 incident affecting checkout-api. Observed impact: Returning customers intermittently failed to place orders; Checkout API produced 500 responses on token validation path. The leading hypothesis is &#x27;Recent deployment introduced a behavioral regression&#x27; with 81% confidence. Recommended next move: execute containment and validate the top hypothesis before broad rollback.
-
-## Incident Facts
-
-- Case ID: INC-2026-0430-004
-- Severity: SEV3
-- Primary service: checkout-api
-- Started at: 2026-04-30T14:32:00Z
-- Detected at: 2026-04-30T14:36:00Z
-- Resolved at: 2026-04-30T15:05:00Z
-
-## Ranked Root-Cause Hypotheses
-
-### 1. Recent deployment introduced a behavioral regression (81%)
-
-Temporal proximity plus risky change semantics make the deployment a plausible causal trigger.
-
-**Evidence**
-
-- Deployment checkout-api 5.7.0 occurred 12m from incident start
-- Risk keywords in change: cache, auth, permission, feature flag
-- New notable log pattern: auth cache miss rate increased cache=token_metadata miss_rate_pct=&lt;num&gt;
-
-**Validation checks**
-
-- Diff the deployed version against the previous stable version.
-- Run the failing path against the previous build in staging.
-- Check whether rollback or disabling the related feature flag reduces errors.
-
-### 2. Cache, token, or authorization path regression (48%)
-
-Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.
-
-**Evidence**
-
-- Logs mention cache/auth/permission failures
-- Recent cache/auth related change: checkout-api 5.7.0
-
-**Validation checks**
-
-- Inspect cache hit rate, token verification latency, and authorization error classes.
-- Check whether invalidating cache entries or rolling back config resolves symptoms.
-- Replay a known failing request with full auth debug logs enabled.
-
-### 3. Downstream dependency latency or timeout cascade (45%)
-
-Timeout-heavy logs and trace dependency concentration indicate that the user-facing service may be waiting on a slow downstream component.
-
-**Evidence**
-
-- Traces repeatedly implicate dependency: identity-api
-- Latency anomaly: p95_latency_ms peaked at 1180.0
-- Representative log pattern: auth cache miss rate increased cache=token_metadata miss_rate_pct=42
-
-**Validation checks**
-
-- Check downstream service health and error budget for the same window.
-- Compare client-side timeout values with dependency p95/p99 latency.
-- Enable circuit breaker or fallback for the dependency in a controlled rollout.
-
-### 4. Database connection pool exhaustion or misconfiguration (29%)
-
-The strongest combined signal links elevated latency/errors with pool-related logs and a nearby risky change.
-
-**Evidence**
-
-- DB/latency metric anomaly: p95_latency_ms peaked at 1180.0
-
-**Validation checks**
-
-- Compare current pool size, max active connections, wait time, and database max_connections.
-- Check whether connection acquisition latency rose before application latency.
-- Temporarily restore previous pool configuration in one canary instance.
-
-## Timeline
-
-- 2026-04-30T14:20:00Z [deployments/deployment] checkout-api 5.7.0 by release-bot (12m from start) (deployments.json)
-- 2026-04-30T14:32:00Z [incident/start] Incident start time reported (incident.json)
-- 2026-04-30T14:32:21Z [logs/warn] checkout-api: auth cache miss rate increased cache=token_metadata miss_rate_pct=42 (logs\app.log:3)
-- 2026-04-30T14:33:05Z [logs/error] checkout-api: permission check exception error=Missing scope metadata token_id=tok_881 request_id=req-7010 trace_id=chk-881 (logs\app.log:4)
-- 2026-04-30T14:33:05Z [traces/error] checkout-api POST /checkout/submit -&gt; identity-api took 760ms (traces\checkout_traces.json#0)
-- 2026-04-30T14:34:12Z [logs/error] checkout-api: order submit failed status=500 cause=auth cache stale token_id=tok_882 trace_id=chk-882 (logs\app.log:5)
-- 2026-04-30T14:34:12Z [traces/error] checkout-api POST /checkout/submit -&gt; identity-api took 940ms (traces\checkout_traces.json#1)
-- 2026-04-30T14:35:00Z [chat/operator-note] support: Customers report order submit failures after login. (chat.md)
-- 2026-04-30T14:36:00Z [logs/error] checkout-api: 5xx spike detected route=/checkout/submit rate_pct=6.2 dependency=identity-api (logs\app.log:6)
-- 2026-04-30T14:36:00Z [metrics/anomaly] checkout-api.checkout_5xx_rate_pct peaked at 6.2 (20.67x baseline) (metrics\checkout_api.csv:8)
-- 2026-04-30T14:36:00Z [metrics/anomaly] checkout-api.p95_latency_ms peaked at 1180.0 (5.49x baseline) (metrics\checkout_api.csv:19)
-- 2026-04-30T14:36:00Z [metrics/anomaly] checkout-api.auth_cache_miss_rate_pct peaked at 53.0 (8.83x baseline) (metrics\checkout_api.csv:30)
-- 2026-04-30T14:36:00Z [alert/CheckoutErrorRateHigh] checkout-api 5xx rate exceeded 5% (incident.json)
-- 2026-04-30T14:36:00Z [incident/detected] Incident detected (incident.json)
-- 2026-04-30T14:36:00Z [chat/operator-note] pager: CheckoutErrorRateHigh fired. (chat.md)
-- 2026-04-30T14:36:10Z [traces/error] checkout-api POST /checkout/submit -&gt; identity-api took 1220ms (traces\checkout_traces.json#2)
-- 2026-04-30T14:38:00Z [chat/operator-note] checkout-oncall: Error stack points to token_cache permission path. (chat.md)
-- 2026-04-30T14:38:11Z [logs/error] checkout-api: permission check exception error=Missing scope metadata token_id=tok_901 request_id=req-7055 trace_id=chk-901 (logs\app.log:7)
-- 2026-04-30T14:42:00Z [chat/operator-note] incident-commander: Disable checkout_auth_cache in one zone for comparison. (chat.md)
-- 2026-04-30T14:50:00Z [logs/info] checkout-api: 5xx rate recovering route=/checkout/submit rate_pct=1.4 (logs\app.log:9)
-- 2026-04-30T14:50:00Z [chat/operator-note] checkout-oncall: Error rate dropped in zone with flag disabled. (chat.md)
-- 2026-04-30T15:05:00Z [incident/resolved] Incident marked resolved (incident.json)
-- 2026-04-30T15:05:00Z [chat/operator-note] incident-commander: Incident resolved after disabling flag globally. (chat.md)
-
-## Immediate Action Plan
-
-### ACT-001: Freeze risky deployments and open an incident bridge
-
-- Phase: containment
-- Owner: incident-commander
-- Priority: P0
-- Check: Announce deployment freeze for impacted services; assign IC, Comms, Ops, Scribe.
-- Expected effect: Prevents additional change noise while evidence is being collected.
-- Risk: low
-- Rollback: Lift freeze after service owner confirms stability.
-
-### ACT-002: Validate the top root-cause hypothesis
-
-- Phase: diagnosis
-- Owner: service-owner
-- Priority: P0
-- Check: Run the validation checks listed under the top hypothesis and attach screenshots or query links.
-- Expected effect: Turns the highest-confidence hypothesis into a confirmed or rejected cause.
-- Risk: low
-- Rollback: If checks do not match, move to the next ranked hypothesis.
-
-### ACT-003: Canary rollback or config restore for checkout-api
-
-- Phase: mitigation
-- Owner: release-manager
-- Priority: P0
-- Check: Rollback one canary shard or restore the previous config; compare 5xx, latency, and pool wait for 10 minutes.
-- Expected effect: Confirms whether the recent change is causal while limiting blast radius.
-- Risk: medium
-- Rollback: Re-apply the new version/config only after metrics remain stable.
-
-### ACT-004: Define recovery SLO and exit criteria
-
-- Phase: recovery
-- Owner: incident-commander
-- Priority: P0
-- Check: Require 5xx below threshold, p95 latency within SLO, and no new critical alerts for two consecutive windows.
-- Expected effect: Prevents premature incident closure.
-- Risk: low
-- Rollback: Reopen mitigation if any exit criterion regresses.
-
-### ACT-005: Convert findings into durable prevention work
-
-- Phase: postmortem
-- Owner: service-owner
-- Priority: P1
-- Check: Create follow-up tasks for alerting gaps, runbook updates, automated checks, and regression tests.
-- Expected effect: Turns the incident into engineering leverage.
-- Risk: low
-- Rollback: Review follow-ups in the next operational excellence meeting.
-
-## Evidence Inventory
-
-- log_lines: 10
-- log_files: [&#x27;logs\\app.log&#x27;]
-- metric_rows: 32
-- metric_files: [&#x27;metrics\\checkout_api.csv&#x27;]
-- trace_spans: 4
-- trace_files: [&#x27;traces\\checkout_traces.json&#x27;]
-- deployment_events: 2
-- has_chat: True
-- has_runbook: True
-- has_topology: True
-
-## Machine-Readable Artifact Snapshot
-
-```json
-{
+<body><main><article class="report"><h1>Incident Report: Checkout 5xx spike after auth cache rollout</h1>
+<h2>Executive Summary</h2>
+<p>SEV3 incident affecting checkout-api. Observed impact: Returning customers intermittently failed to place orders; Checkout API produced 500 responses on token validation path. The leading hypothesis is &#x27;Cache, token, or authorization path regression&#x27; with 84% confidence. Recommended next move: execute containment and validate the top hypothesis before broad rollback.</p>
+<h2>Incident Facts</h2>
+<ul>
+<li>Case ID: INC-2026-0430-004</li>
+<li>Severity: SEV3</li>
+<li>Primary service: checkout-api</li>
+<li>Started at: 2026-04-30T14:32:00Z</li>
+<li>Detected at: 2026-04-30T14:36:00Z</li>
+<li>Resolved at: 2026-04-30T15:05:00Z</li>
+</ul>
+<h2>Ranked Root-Cause Hypotheses</h2>
+<h3>1. Cache, token, or authorization path regression (84%)</h3>
+<p>Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.</p>
+<p><strong>Evidence</strong></p>
+<ul>
+<li>Logs mention cache/auth/permission failures</li>
+<li>Recent cache/auth related change: checkout-api 5.7.0</li>
+<li>Error metric anomaly: checkout_5xx_rate_pct peaked at 6.2</li>
+<li>Logs include hard failure signals on the auth/cache path</li>
+</ul>
+<p><strong>Validation checks</strong></p>
+<ul>
+<li>Inspect cache hit rate, token verification latency, and authorization error classes.</li>
+<li>Check whether invalidating cache entries or rolling back config resolves symptoms.</li>
+<li>Replay a known failing request with full auth debug logs enabled.</li>
+</ul>
+<h3>2. Recent deployment introduced a behavioral regression (81%)</h3>
+<p>Temporal proximity plus risky change semantics make the deployment a plausible causal trigger.</p>
+<p><strong>Evidence</strong></p>
+<ul>
+<li>Deployment checkout-api 5.7.0 occurred 12m from incident start</li>
+<li>Risk keywords in change: cache, auth, permission, feature flag</li>
+<li>New notable log pattern: auth cache miss rate increased cache=token_metadata miss_rate_pct=&lt;num&gt;</li>
+</ul>
+<p><strong>Validation checks</strong></p>
+<ul>
+<li>Diff the deployed version against the previous stable version.</li>
+<li>Run the failing path against the previous build in staging.</li>
+<li>Check whether rollback or disabling the related feature flag reduces errors.</li>
+</ul>
+<h3>3. Downstream dependency latency or timeout cascade (45%)</h3>
+<p>Timeout-heavy logs and trace dependency concentration indicate that the user-facing service may be waiting on a slow downstream component.</p>
+<p><strong>Evidence</strong></p>
+<ul>
+<li>Traces repeatedly implicate dependency: identity-api</li>
+<li>Latency anomaly: p95_latency_ms peaked at 1180.0</li>
+<li>Representative log pattern: auth cache miss rate increased cache=token_metadata miss_rate_pct=42</li>
+</ul>
+<p><strong>Validation checks</strong></p>
+<ul>
+<li>Check downstream service health and error budget for the same window.</li>
+<li>Compare client-side timeout values with dependency p95/p99 latency.</li>
+<li>Enable circuit breaker or fallback for the dependency in a controlled rollout.</li>
+</ul>
+<h3>4. Database connection pool exhaustion or misconfiguration (29%)</h3>
+<p>The strongest combined signal links elevated latency/errors with pool-related logs and a nearby risky change.</p>
+<p><strong>Evidence</strong></p>
+<ul>
+<li>DB/latency metric anomaly: p95_latency_ms peaked at 1180.0</li>
+</ul>
+<p><strong>Validation checks</strong></p>
+<ul>
+<li>Compare current pool size, max active connections, wait time, and database max_connections.</li>
+<li>Check whether connection acquisition latency rose before application latency.</li>
+<li>Temporarily restore previous pool configuration in one canary instance.</li>
+</ul>
+<h2>Timeline</h2>
+<ul>
+<li>2026-04-30T14:20:00Z [deployments/deployment] checkout-api 5.7.0 by release-bot (12m from start) (deployments.json)</li>
+<li>2026-04-30T14:32:00Z [incident/start] Incident start time reported (incident.json)</li>
+<li>2026-04-30T14:32:21Z [logs/warn] checkout-api: auth cache miss rate increased cache=token_metadata miss_rate_pct=42 (logs\app.log:3)</li>
+<li>2026-04-30T14:33:05Z [logs/error] checkout-api: permission check exception error=Missing scope metadata token_id=tok_881 request_id=req-7010 trace_id=chk-881 (logs\app.log:4)</li>
+<li>2026-04-30T14:33:05Z [traces/error] checkout-api POST /checkout/submit -&gt; identity-api took 760ms (traces\checkout_traces.json#0)</li>
+<li>2026-04-30T14:34:12Z [logs/error] checkout-api: order submit failed status=500 cause=auth cache stale token_id=tok_882 trace_id=chk-882 (logs\app.log:5)</li>
+<li>2026-04-30T14:34:12Z [traces/error] checkout-api POST /checkout/submit -&gt; identity-api took 940ms (traces\checkout_traces.json#1)</li>
+<li>2026-04-30T14:35:00Z [chat/operator-note] support: Customers report order submit failures after login. (chat.md)</li>
+<li>2026-04-30T14:36:00Z [logs/error] checkout-api: 5xx spike detected route=/checkout/submit rate_pct=6.2 dependency=identity-api (logs\app.log:6)</li>
+<li>2026-04-30T14:36:00Z [metrics/anomaly] checkout-api.checkout_5xx_rate_pct peaked at 6.2 (20.67x baseline) (metrics\checkout_api.csv:8)</li>
+<li>2026-04-30T14:36:00Z [metrics/anomaly] checkout-api.p95_latency_ms peaked at 1180.0 (5.49x baseline) (metrics\checkout_api.csv:19)</li>
+<li>2026-04-30T14:36:00Z [metrics/anomaly] checkout-api.auth_cache_miss_rate_pct peaked at 53.0 (8.83x baseline) (metrics\checkout_api.csv:30)</li>
+<li>2026-04-30T14:36:00Z [alert/CheckoutErrorRateHigh] checkout-api 5xx rate exceeded 5% (incident.json)</li>
+<li>2026-04-30T14:36:00Z [incident/detected] Incident detected (incident.json)</li>
+<li>2026-04-30T14:36:00Z [chat/operator-note] pager: CheckoutErrorRateHigh fired. (chat.md)</li>
+<li>2026-04-30T14:36:10Z [traces/error] checkout-api POST /checkout/submit -&gt; identity-api took 1220ms (traces\checkout_traces.json#2)</li>
+<li>2026-04-30T14:38:00Z [chat/operator-note] checkout-oncall: Error stack points to token_cache permission path. (chat.md)</li>
+<li>2026-04-30T14:38:11Z [logs/error] checkout-api: permission check exception error=Missing scope metadata token_id=tok_901 request_id=req-7055 trace_id=chk-901 (logs\app.log:7)</li>
+<li>2026-04-30T14:42:00Z [chat/operator-note] incident-commander: Disable checkout_auth_cache in one zone for comparison. (chat.md)</li>
+<li>2026-04-30T14:50:00Z [logs/info] checkout-api: 5xx rate recovering route=/checkout/submit rate_pct=1.4 (logs\app.log:9)</li>
+<li>2026-04-30T14:50:00Z [chat/operator-note] checkout-oncall: Error rate dropped in zone with flag disabled. (chat.md)</li>
+<li>2026-04-30T15:05:00Z [incident/resolved] Incident marked resolved (incident.json)</li>
+<li>2026-04-30T15:05:00Z [chat/operator-note] incident-commander: Incident resolved after disabling flag globally. (chat.md)</li>
+</ul>
+<h2>Immediate Action Plan</h2>
+<h3>ACT-001: Freeze risky deployments and open an incident bridge</h3>
+<ul>
+<li>Phase: containment</li>
+<li>Owner: incident-commander</li>
+<li>Priority: P0</li>
+<li>Check: Announce deployment freeze for impacted services; assign IC, Comms, Ops, Scribe.</li>
+<li>Expected effect: Prevents additional change noise while evidence is being collected.</li>
+<li>Risk: low</li>
+<li>Rollback: Lift freeze after service owner confirms stability.</li>
+</ul>
+<h3>ACT-002: Validate the top root-cause hypothesis</h3>
+<ul>
+<li>Phase: diagnosis</li>
+<li>Owner: service-owner</li>
+<li>Priority: P0</li>
+<li>Check: Run the validation checks listed under the top hypothesis and attach screenshots or query links.</li>
+<li>Expected effect: Turns the highest-confidence hypothesis into a confirmed or rejected cause.</li>
+<li>Risk: low</li>
+<li>Rollback: If checks do not match, move to the next ranked hypothesis.</li>
+</ul>
+<h3>ACT-003: Add temporary capacity guardrails for checkout-api</h3>
+<ul>
+<li>Phase: mitigation</li>
+<li>Owner: platform-oncall</li>
+<li>Priority: P1</li>
+<li>Check: Scale replicas, protect critical endpoints, and rate-limit noncritical batch traffic.</li>
+<li>Expected effect: Reduces saturation while root cause is being confirmed.</li>
+<li>Risk: medium</li>
+<li>Rollback: Return capacity and rate limits to normal after 30 minutes of stable metrics.</li>
+</ul>
+<h3>ACT-004: Define recovery SLO and exit criteria</h3>
+<ul>
+<li>Phase: recovery</li>
+<li>Owner: incident-commander</li>
+<li>Priority: P0</li>
+<li>Check: Require 5xx below threshold, p95 latency within SLO, and no new critical alerts for two consecutive windows.</li>
+<li>Expected effect: Prevents premature incident closure.</li>
+<li>Risk: low</li>
+<li>Rollback: Reopen mitigation if any exit criterion regresses.</li>
+</ul>
+<h3>ACT-005: Convert findings into durable prevention work</h3>
+<ul>
+<li>Phase: postmortem</li>
+<li>Owner: service-owner</li>
+<li>Priority: P1</li>
+<li>Check: Create follow-up tasks for alerting gaps, runbook updates, automated checks, and regression tests.</li>
+<li>Expected effect: Turns the incident into engineering leverage.</li>
+<li>Risk: low</li>
+<li>Rollback: Review follow-ups in the next operational excellence meeting.</li>
+</ul>
+<h2>Evidence Inventory</h2>
+<ul>
+<li>log_lines: 10</li>
+<li>log_files: [&#x27;logs\\app.log&#x27;]</li>
+<li>metric_rows: 32</li>
+<li>metric_files: [&#x27;metrics\\checkout_api.csv&#x27;]</li>
+<li>trace_spans: 4</li>
+<li>trace_files: [&#x27;traces\\checkout_traces.json&#x27;]</li>
+<li>deployment_events: 2</li>
+<li>has_chat: True</li>
+<li>has_runbook: True</li>
+<li>has_topology: True</li>
+</ul>
+<h2>Machine-Readable Artifact Snapshot</h2>
+<pre><code>{
   &quot;hypotheses&quot;: [
+    {
+      &quot;hypothesis_id&quot;: &quot;HYP-CACHE-AUTH&quot;,
+      &quot;title&quot;: &quot;Cache, token, or authorization path regression&quot;,
+      &quot;confidence&quot;: 0.84,
+      &quot;primary_service&quot;: &quot;checkout-api&quot;,
+      &quot;evidence&quot;: [
+        &quot;Logs mention cache/auth/permission failures&quot;,
+        &quot;Recent cache/auth related change: checkout-api 5.7.0&quot;,
+        &quot;Error metric anomaly: checkout_5xx_rate_pct peaked at 6.2&quot;,
+        &quot;Logs include hard failure signals on the auth/cache path&quot;
+      ],
+      &quot;why&quot;: &quot;Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.&quot;,
+      &quot;suggested_validation&quot;: [
+        &quot;Inspect cache hit rate, token verification latency, and authorization error classes.&quot;,
+        &quot;Check whether invalidating cache entries or rolling back config resolves symptoms.&quot;,
+        &quot;Replay a known failing request with full auth debug logs enabled.&quot;
+      ],
+      &quot;counter_evidence&quot;: [
+        &quot;If failures are not correlated with auth/cache code paths, downgrade this hypothesis.&quot;
+      ]
+    },
     {
       &quot;hypothesis_id&quot;: &quot;HYP-DEPLOY-REGRESSION&quot;,
       &quot;title&quot;: &quot;Recent deployment introduced a behavioral regression&quot;,
@@ -202,25 +219,6 @@ The strongest combined signal links elevated latency/errors with pool-related lo
       ],
       &quot;counter_evidence&quot;: [
         &quot;If the same symptoms started before the change, deployment causality is unlikely.&quot;
-      ]
-    },
-    {
-      &quot;hypothesis_id&quot;: &quot;HYP-CACHE-AUTH&quot;,
-      &quot;title&quot;: &quot;Cache, token, or authorization path regression&quot;,
-      &quot;confidence&quot;: 0.48,
-      &quot;primary_service&quot;: &quot;checkout-api&quot;,
-      &quot;evidence&quot;: [
-        &quot;Logs mention cache/auth/permission failures&quot;,
-        &quot;Recent cache/auth related change: checkout-api 5.7.0&quot;
-      ],
-      &quot;why&quot;: &quot;Cache/auth faults often create sharp 401/403/5xx spikes and are strongly linked to configuration changes.&quot;,
-      &quot;suggested_validation&quot;: [
-        &quot;Inspect cache hit rate, token verification latency, and authorization error classes.&quot;,
-        &quot;Check whether invalidating cache entries or rolling back config resolves symptoms.&quot;,
-        &quot;Replay a known failing request with full auth debug logs enabled.&quot;
-      ],
-      &quot;counter_evidence&quot;: [
-        &quot;If failures are not correlated with auth/cache code paths, downgrade this hypothesis.&quot;
       ]
     },
     {
@@ -290,13 +288,13 @@ The strongest combined signal links elevated latency/errors with pool-related lo
     {
       &quot;action_id&quot;: &quot;ACT-003&quot;,
       &quot;phase&quot;: &quot;mitigation&quot;,
-      &quot;title&quot;: &quot;Canary rollback or config restore for checkout-api&quot;,
-      &quot;owner&quot;: &quot;release-manager&quot;,
-      &quot;priority&quot;: &quot;P0&quot;,
-      &quot;command_or_check&quot;: &quot;Rollback one canary shard or restore the previous config; compare 5xx, latency, and pool wait for 10 minutes.&quot;,
-      &quot;expected_effect&quot;: &quot;Confirms whether the recent change is causal while limiting blast radius.&quot;,
+      &quot;title&quot;: &quot;Add temporary capacity guardrails for checkout-api&quot;,
+      &quot;owner&quot;: &quot;platform-oncall&quot;,
+      &quot;priority&quot;: &quot;P1&quot;,
+      &quot;command_or_check&quot;: &quot;Scale replicas, protect critical endpoints, and rate-limit noncritical batch traffic.&quot;,
+      &quot;expected_effect&quot;: &quot;Reduces saturation while root cause is being confirmed.&quot;,
       &quot;risk&quot;: &quot;medium&quot;,
-      &quot;rollback&quot;: &quot;Re-apply the new version/config only after metrics remain stable.&quot;,
+      &quot;rollback&quot;: &quot;Return capacity and rate limits to normal after 30 minutes of stable metrics.&quot;,
       &quot;status&quot;: &quot;proposed&quot;
     },
     {
@@ -329,7 +327,7 @@ The strongest combined signal links elevated latency/errors with pool-related lo
       {
         &quot;action&quot;: &quot;rollback_recent_deployment&quot;,
         &quot;risk&quot;: &quot;medium&quot;,
-        &quot;benefit&quot;: &quot;high&quot;,
+        &quot;benefit&quot;: &quot;medium&quot;,
         &quot;preconditions&quot;: [
           &quot;Identify exact version&quot;,
           &quot;Confirm database migrations are backward compatible&quot;
@@ -369,7 +367,5 @@ The strongest combined signal links elevated latency/errors with pool-related lo
     ],
     &quot;decision_rule&quot;: &quot;prefer reversible actions with high benefit and bounded blast radius&quot;
   }
-}
-```
-</pre></main></body>
+}</code></pre></article></main></body>
 </html>

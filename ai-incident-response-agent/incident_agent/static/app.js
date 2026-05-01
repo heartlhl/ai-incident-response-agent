@@ -80,7 +80,7 @@ async function analyze(caseSlug) {
 function renderCases() {
   els.caseList.innerHTML = "";
   if (!state.incidents.length) {
-    els.caseList.innerHTML = `<div class="empty">No incident cases found.</div>`;
+    els.caseList.innerHTML = `<div class="empty">未找到事故案例。</div>`;
     return;
   }
   state.incidents.forEach((item) => {
@@ -100,15 +100,15 @@ function renderCases() {
 }
 
 function setLoading() {
-  els.incidentTitle.textContent = "Analyzing incident...";
-  els.summaryText.textContent = "Agents are collecting evidence, ranking hypotheses, and generating an action plan.";
+  els.incidentTitle.textContent = "正在分析事故...";
+  els.summaryText.textContent = "Agent 正在收集证据、排序根因假设并生成处置计划。";
   els.confidenceValue.textContent = "0%";
   els.statusGrid.innerHTML = "";
-  els.hypotheses.innerHTML = `<div class="empty">Running root-cause analysis...</div>`;
-  els.agentRun.innerHTML = `<div class="empty">Waiting for pipeline output...</div>`;
-  els.actions.innerHTML = `<div class="empty">Preparing action plan...</div>`;
-  els.timeline.innerHTML = `<div class="empty">Building timeline...</div>`;
-  els.evidenceBody.innerHTML = `<div class="empty">Collecting evidence...</div>`;
+  els.hypotheses.innerHTML = `<div class="empty">正在进行根因分析...</div>`;
+  els.agentRun.innerHTML = `<div class="empty">等待分析流水线输出...</div>`;
+  els.actions.innerHTML = `<div class="empty">正在生成处置计划...</div>`;
+  els.timeline.innerHTML = `<div class="empty">正在构建时间线...</div>`;
+  els.evidenceBody.innerHTML = `<div class="empty">正在收集证据...</div>`;
 }
 
 function renderAll() {
@@ -132,10 +132,10 @@ function renderStatus() {
   const incident = state.report.incident || {};
   const inventory = state.report.artifacts?.evidence_inventory || {};
   const stats = [
-    ["Severity", incident.severity || state.report.severity || "unknown"],
-    ["Service", incident.service || "unknown"],
-    ["Log Lines", inventory.log_lines ?? 0],
-    ["Trace Spans", inventory.trace_spans ?? 0],
+    ["事故等级", incident.severity || state.report.severity || "unknown"],
+    ["影响服务", incident.service || "unknown"],
+    ["日志行数", inventory.log_lines ?? 0],
+    ["Trace Span", inventory.trace_spans ?? 0],
   ];
   els.statusGrid.innerHTML = stats
     .map(([label, value]) => `<div class="stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`)
@@ -145,7 +145,7 @@ function renderStatus() {
 function renderHypotheses() {
   const hypotheses = state.report.hypotheses || [];
   if (!hypotheses.length) {
-    els.hypotheses.innerHTML = `<div class="empty">No ranked hypotheses were produced.</div>`;
+    els.hypotheses.innerHTML = `<div class="empty">暂未生成根因假设。</div>`;
     return;
   }
   els.hypotheses.innerHTML = hypotheses
@@ -161,7 +161,7 @@ function renderHypotheses() {
           <p>${escapeHtml(item.why || "")}</p>
           <ul class="evidence-list">${evidence}</ul>
           <details>
-            <summary>Validation checks</summary>
+            <summary>验证步骤</summary>
             <ul class="evidence-list">${checks}</ul>
           </details>
         </article>
@@ -190,7 +190,7 @@ function renderAgents() {
 function renderActions() {
   const actions = state.report.actions || [];
   if (!actions.length) {
-    els.actions.innerHTML = `<div class="empty">No actions generated.</div>`;
+    els.actions.innerHTML = `<div class="empty">暂未生成处置动作。</div>`;
     return;
   }
   els.actions.innerHTML = actions
@@ -203,10 +203,10 @@ function renderActions() {
           </div>
           <p>${escapeHtml(item.command_or_check)}</p>
           <ul class="evidence-list">
-            <li>Owner: ${escapeHtml(item.owner)}</li>
-            <li>Phase: ${escapeHtml(item.phase)}</li>
-            <li>Expected effect: ${escapeHtml(item.expected_effect)}</li>
-            <li>Rollback: ${escapeHtml(item.rollback)}</li>
+            <li>负责人: ${escapeHtml(item.owner)}</li>
+            <li>阶段: ${escapeHtml(item.phase)}</li>
+            <li>预期效果: ${escapeHtml(item.expected_effect)}</li>
+            <li>回滚方式: ${escapeHtml(item.rollback)}</li>
           </ul>
         </article>
       `
@@ -218,7 +218,7 @@ function renderTimeline() {
   const timeline = state.report?.timeline || [];
   const filtered = state.timelineFilter === "all" ? timeline : timeline.filter((item) => item.severity === state.timelineFilter);
   if (!filtered.length) {
-    els.timeline.innerHTML = `<div class="empty">No timeline events match this filter.</div>`;
+    els.timeline.innerHTML = `<div class="empty">没有符合筛选条件的时间线事件。</div>`;
     return;
   }
   els.timeline.innerHTML = filtered
@@ -288,7 +288,7 @@ function renderEvidence() {
 }
 
 function renderEvidenceGrid(items) {
-  if (!items.length) return `<div class="empty">No evidence in this category.</div>`;
+  if (!items.length) return `<div class="empty">该分类下暂无证据。</div>`;
   return `
     <div class="evidence-grid">
       ${items
@@ -316,9 +316,9 @@ async function saveReport() {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
-    toast(`Report saved to ${payload.out_dir}`);
+    toast(`报告已保存到 ${payload.out_dir}`);
   } catch (error) {
-    toast(`Save failed: ${error.message}`);
+    toast(`保存失败: ${error.message}`);
   }
 }
 

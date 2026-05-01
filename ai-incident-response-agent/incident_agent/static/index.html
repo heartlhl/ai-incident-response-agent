@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI Incident Command Center</title>
+  <title>AI 事故指挥台</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -12,13 +12,13 @@
       <div class="brand">
         <div class="brand-mark">IR</div>
         <div>
-          <h1>Incident Command</h1>
-          <p>Multi-agent triage workspace</p>
+          <h1>事故指挥台</h1>
+          <p>多 Agent 排障工作台</p>
         </div>
       </div>
 
       <div class="sidebar-section">
-        <div class="section-title">Cases</div>
+        <div class="section-title">事故案例</div>
         <div id="caseList" class="case-list" aria-live="polite"></div>
       </div>
     </aside>
@@ -27,11 +27,11 @@
       <header class="topbar">
         <div>
           <p class="eyebrow">AI Incident Response Agent</p>
-          <h2 id="incidentTitle">Loading incident...</h2>
+          <h2 id="incidentTitle">正在加载事故...</h2>
         </div>
         <div class="toolbar">
           <button id="refreshBtn" class="btn secondary" type="button" title="Refresh analysis">
-            <span class="btn-icon">↻</span><span>Refresh</span>
+            <span class="btn-icon">↻</span><span>刷新</span>
           </button>
           <a id="exportMd" class="btn secondary" href="#" title="Export Markdown">
             <span class="btn-icon">↓</span><span>Markdown</span>
@@ -40,7 +40,7 @@
             <span class="btn-icon">↓</span><span>JSON</span>
           </a>
           <button id="saveBtn" class="btn primary" type="button" title="Save report files">
-            <span class="btn-icon">✓</span><span>Save</span>
+            <span class="btn-icon">✓</span><span>保存报告</span>
           </button>
         </div>
       </header>
@@ -49,12 +49,12 @@
 
       <section class="summary-band">
         <div>
-          <div class="section-title">Executive Summary</div>
-          <p id="summaryText">The agents are preparing the analysis.</p>
+          <div class="section-title">事故摘要</div>
+          <p id="summaryText">Agent 正在准备分析结果。</p>
         </div>
         <div class="confidence-gauge">
           <span id="confidenceValue">0%</span>
-          <small>Top hypothesis confidence</small>
+          <small>最高根因置信度</small>
         </div>
       </section>
 
@@ -62,8 +62,8 @@
         <div class="panel wide">
           <div class="panel-head">
             <div>
-              <div class="section-title">Root-Cause Hypotheses</div>
-              <h3>Ranked by cross-source evidence</h3>
+              <div class="section-title">根因假设</div>
+              <h3>按多源证据强弱排序</h3>
             </div>
           </div>
           <div id="hypotheses" class="hypothesis-list"></div>
@@ -72,8 +72,8 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="section-title">Agent Run</div>
-              <h3>Pipeline trace</h3>
+              <div class="section-title">Agent 运行轨迹</div>
+              <h3>分析流水线</h3>
             </div>
           </div>
           <div id="agentRun" class="agent-run"></div>
@@ -84,8 +84,8 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="section-title">Action Plan</div>
-              <h3>Contain, diagnose, recover</h3>
+              <div class="section-title">处置计划</div>
+              <h3>止血、诊断与恢复</h3>
             </div>
           </div>
           <div id="actions" class="action-list"></div>
@@ -94,14 +94,14 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="section-title">Timeline</div>
-              <h3>Unified incident events</h3>
+              <div class="section-title">事故时间线</div>
+              <h3>统一事件视图</h3>
             </div>
             <select id="timelineFilter" class="select" aria-label="Filter timeline">
-              <option value="all">All</option>
-              <option value="critical">Critical</option>
-              <option value="warning">Warning</option>
-              <option value="info">Info</option>
+              <option value="all">全部</option>
+              <option value="critical">严重</option>
+              <option value="warning">警告</option>
+              <option value="info">信息</option>
             </select>
           </div>
           <div id="timeline" class="timeline"></div>
@@ -111,15 +111,15 @@
       <section class="panel evidence-panel">
         <div class="panel-head">
           <div>
-            <div class="section-title">Evidence</div>
-            <h3>Logs, metrics, traces, changes, and risk</h3>
+            <div class="section-title">证据详情</div>
+            <h3>日志、指标、Trace、变更与风险</h3>
           </div>
           <div class="tabs" role="tablist">
-            <button class="tab active" data-tab="logs" type="button">Logs</button>
-            <button class="tab" data-tab="metrics" type="button">Metrics</button>
-            <button class="tab" data-tab="traces" type="button">Traces</button>
-            <button class="tab" data-tab="changes" type="button">Changes</button>
-            <button class="tab" data-tab="risk" type="button">Risk</button>
+            <button class="tab active" data-tab="logs" type="button">日志</button>
+            <button class="tab" data-tab="metrics" type="button">指标</button>
+            <button class="tab" data-tab="traces" type="button">Trace</button>
+            <button class="tab" data-tab="changes" type="button">变更</button>
+            <button class="tab" data-tab="risk" type="button">风险</button>
           </div>
         </div>
         <div id="evidenceBody" class="evidence-body"></div>
