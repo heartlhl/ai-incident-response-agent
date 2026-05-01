@@ -1,0 +1,43 @@
+[
+  {
+    "timestamp": "2026-04-30T14:33:05Z",
+    "trace_id": "chk-881",
+    "service": "checkout-api",
+    "operation": "POST /checkout/submit",
+    "dependency": "identity-api",
+    "duration_ms": 760,
+    "status": "error",
+    "status_code": 500
+  },
+  {
+    "timestamp": "2026-04-30T14:34:12Z",
+    "trace_id": "chk-882",
+    "service": "checkout-api",
+    "operation": "POST /checkout/submit",
+    "dependency": "identity-api",
+    "duration_ms": 940,
+    "status": "error",
+    "status_code": 500
+  },
+  {
+    "timestamp": "2026-04-30T14:36:10Z",
+    "trace_id": "chk-895",
+    "service": "checkout-api",
+    "operation": "POST /checkout/submit",
+    "dependency": "identity-api",
+    "duration_ms": 1220,
+    "status": "error",
+    "status_code": 500
+  },
+  {
+    "timestamp": "2026-04-30T14:50:10Z",
+    "trace_id": "chk-940",
+    "service": "checkout-api",
+    "operation": "POST /checkout/submit",
+    "dependency": "identity-api",
+    "duration_ms": 260,
+    "status": "ok",
+    "status_code": 200
+  }
+]
+

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Incident Command Center</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">IR</div>
+        <div>
+          <h1>Incident Command</h1>
+          <p>Multi-agent triage workspace</p>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-title">Cases</div>
+        <div id="caseList" class="case-list" aria-live="polite"></div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI Incident Response Agent</p>
+          <h2 id="incidentTitle">Loading incident...</h2>
+        </div>
+        <div class="toolbar">
+          <button id="refreshBtn" class="btn secondary" type="button" title="Refresh analysis">
+            <span class="btn-icon">↻</span><span>Refresh</span>
+          </button>
+          <a id="exportMd" class="btn secondary" href="#" title="Export Markdown">
+            <span class="btn-icon">↓</span><span>Markdown</span>
+          </a>
+          <a id="exportJson" class="btn secondary" href="#" title="Export JSON">
+            <span class="btn-icon">↓</span><span>JSON</span>
+          </a>
+          <button id="saveBtn" class="btn primary" type="button" title="Save report files">
+            <span class="btn-icon">✓</span><span>Save</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="status-grid" id="statusGrid"></section>
+
+      <section class="summary-band">
+        <div>
+          <div class="section-title">Executive Summary</div>
+          <p id="summaryText">The agents are preparing the analysis.</p>
+        </div>
+        <div class="confidence-gauge">
+          <span id="confidenceValue">0%</span>
+          <small>Top hypothesis confidence</small>
+        </div>
+      </section>
+
+      <section class="work-grid">
+        <div class="panel wide">
+          <div class="panel-head">
+            <div>
+              <div class="section-title">Root-Cause Hypotheses</div>
+              <h3>Ranked by cross-source evidence</h3>
+            </div>
+          </div>
+          <div id="hypotheses" class="hypothesis-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-title">Agent Run</div>
+              <h3>Pipeline trace</h3>
+            </div>
+          </div>
+          <div id="agentRun" class="agent-run"></div>
+        </div>
+      </section>
+
+      <section class="work-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-title">Action Plan</div>
+              <h3>Contain, diagnose, recover</h3>
+            </div>
+          </div>
+          <div id="actions" class="action-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="section-title">Timeline</div>
+              <h3>Unified incident events</h3>
+            </div>
+            <select id="timelineFilter" class="select" aria-label="Filter timeline">
+              <option value="all">All</option>
+              <option value="critical">Critical</option>
+              <option value="warning">Warning</option>
+              <option value="info">Info</option>
+            </select>
+          </div>
+          <div id="timeline" class="timeline"></div>
+        </div>
+      </section>
+
+      <section class="panel evidence-panel">
+        <div class="panel-head">
+          <div>
+            <div class="section-title">Evidence</div>
+            <h3>Logs, metrics, traces, changes, and risk</h3>
+          </div>
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-tab="logs" type="button">Logs</button>
+            <button class="tab" data-tab="metrics" type="button">Metrics</button>
+            <button class="tab" data-tab="traces" type="button">Traces</button>
+            <button class="tab" data-tab="changes" type="button">Changes</button>
+            <button class="tab" data-tab="risk" type="button">Risk</button>
+          </div>
+        </div>
+        <div id="evidenceBody" class="evidence-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

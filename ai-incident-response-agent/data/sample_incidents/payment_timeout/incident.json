@@ -1,0 +1,39 @@
+{
+  "id": "INC-2026-0429-001",
+  "title": "Payment API latency and checkout timeout spike",
+  "severity": "SEV2",
+  "service": "payment-api",
+  "started_at": "2026-04-29T10:04:00Z",
+  "detected_at": "2026-04-29T10:08:00Z",
+  "resolved_at": null,
+  "symptoms": [
+    "Checkout requests timed out for a subset of users",
+    "Payment confirmation page intermittently returned 503",
+    "Customer support reported duplicate retry attempts"
+  ],
+  "impacted_kpis": [
+    "checkout_success_rate dropped from 98.7% to 89.1%",
+    "payment_api_p95_latency_ms rose from 280ms to 4200ms",
+    "estimated revenue at risk: 18000 USD over 30 minutes"
+  ],
+  "alerts": [
+    {
+      "timestamp": "2026-04-29T10:08:00Z",
+      "name": "PaymentHighLatency",
+      "severity": "critical",
+      "description": "payment-api p95 latency exceeded 2500ms for 5 minutes"
+    },
+    {
+      "timestamp": "2026-04-29T10:11:00Z",
+      "name": "Checkout5xxRate",
+      "severity": "warning",
+      "description": "checkout 5xx rate exceeded 3%"
+    }
+  ],
+  "initial_hypotheses": [
+    "Recent payment-api deployment changed database connection pool configuration",
+    "Downstream fraud-check dependency slowed down",
+    "Traffic spike from campaign launch overloaded checkout"
+  ]
+}
+

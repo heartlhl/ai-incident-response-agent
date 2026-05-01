@@ -1,0 +1,30 @@
+{
+  "id": "INC-2026-0430-004",
+  "title": "Checkout 5xx spike after auth cache rollout",
+  "severity": "SEV3",
+  "service": "checkout-api",
+  "started_at": "2026-04-30T14:32:00Z",
+  "detected_at": "2026-04-30T14:36:00Z",
+  "resolved_at": "2026-04-30T15:05:00Z",
+  "symptoms": [
+    "Returning customers intermittently failed to place orders",
+    "Checkout API produced 500 responses on token validation path"
+  ],
+  "impacted_kpis": [
+    "checkout_5xx_rate reached 6.2%",
+    "order_submit_success_rate dropped by 4.5%"
+  ],
+  "alerts": [
+    {
+      "timestamp": "2026-04-30T14:36:00Z",
+      "name": "CheckoutErrorRateHigh",
+      "severity": "critical",
+      "description": "checkout-api 5xx rate exceeded 5%"
+    }
+  ],
+  "initial_hypotheses": [
+    "Auth cache rollout caused stale token metadata",
+    "New permission check threw unexpected exceptions"
+  ]
+}
+

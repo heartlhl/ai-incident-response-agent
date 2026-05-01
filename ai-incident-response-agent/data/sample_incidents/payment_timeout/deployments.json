@@ -1,0 +1,43 @@
+[
+  {
+    "service": "payment-api",
+    "version": "2.18.0",
+    "deployed_at": "2026-04-29T09:52:00Z",
+    "author": "release-bot",
+    "changes": [
+      "Refactor database connection pool initialization",
+      "Change maxActive connections from 80 to 20 for primary datasource",
+      "Increase fraud_check client timeout from 700ms to 1800ms"
+    ],
+    "files": [
+      "payment-api/src/db/pool_config.py",
+      "payment-api/src/clients/fraud_check.py",
+      "payment-api/config/prod.yaml"
+    ]
+  },
+  {
+    "service": "checkout-api",
+    "version": "5.6.3",
+    "deployed_at": "2026-04-29T08:12:00Z",
+    "author": "release-bot",
+    "changes": [
+      "Copy update on checkout confirmation page"
+    ],
+    "files": [
+      "checkout-web/src/pages/confirmation.tsx"
+    ]
+  },
+  {
+    "service": "fraud-check",
+    "version": "1.31.4",
+    "deployed_at": "2026-04-28T22:10:00Z",
+    "author": "risk-team",
+    "changes": [
+      "Add merchant risk score feature flag"
+    ],
+    "files": [
+      "fraud-check/src/rules/merchant_score.py"
+    ]
+  }
+]
+

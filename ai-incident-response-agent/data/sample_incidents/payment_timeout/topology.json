@@ -1,0 +1,17 @@
+{
+  "services": [
+    "checkout-web",
+    "checkout-api",
+    "payment-api",
+    "payment-db",
+    "fraud-check",
+    "notification-api"
+  ],
+  "dependencies": [
+    {"from": "checkout-api", "to": "payment-api", "protocol": "http"},
+    {"from": "payment-api", "to": "payment-db", "protocol": "postgres"},
+    {"from": "payment-api", "to": "fraud-check", "protocol": "http"},
+    {"from": "payment-api", "to": "notification-api", "protocol": "http"}
+  ]
+}
+

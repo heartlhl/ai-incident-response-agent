@@ -1,0 +1,63 @@
+[
+  {
+    "timestamp": "2026-04-29T10:04:30Z",
+    "trace_id": "pay-1002",
+    "service": "payment-api",
+    "operation": "POST /payments/authorize",
+    "dependency": "payment-db",
+    "duration_ms": 1190,
+    "status": "ok",
+    "status_code": 200
+  },
+  {
+    "timestamp": "2026-04-29T10:06:35Z",
+    "trace_id": "pay-1010",
+    "service": "payment-api",
+    "operation": "POST /payments/authorize",
+    "dependency": "payment-db",
+    "duration_ms": 2110,
+    "status": "timeout",
+    "status_code": 503
+  },
+  {
+    "timestamp": "2026-04-29T10:08:11Z",
+    "trace_id": "chk-2004",
+    "service": "checkout-api",
+    "operation": "POST /checkout/confirm",
+    "dependency": "payment-api",
+    "duration_ms": 4420,
+    "status": "5xx",
+    "status_code": 503
+  },
+  {
+    "timestamp": "2026-04-29T10:09:44Z",
+    "trace_id": "pay-1032",
+    "service": "payment-api",
+    "operation": "POST /payments/authorize",
+    "dependency": "fraud-check",
+    "duration_ms": 1830,
+    "status": "timeout",
+    "status_code": 504
+  },
+  {
+    "timestamp": "2026-04-29T10:13:59Z",
+    "trace_id": "pay-1057",
+    "service": "payment-api",
+    "operation": "POST /payments/authorize",
+    "dependency": "payment-db",
+    "duration_ms": 2550,
+    "status": "timeout",
+    "status_code": 503
+  },
+  {
+    "timestamp": "2026-04-29T10:26:22Z",
+    "trace_id": "pay-1099",
+    "service": "payment-api",
+    "operation": "POST /payments/authorize",
+    "dependency": "payment-db",
+    "duration_ms": 480,
+    "status": "ok",
+    "status_code": 200
+  }
+]
+

@@ -1,0 +1,15 @@
+{
+  "services": [
+    "checkout-web",
+    "checkout-api",
+    "identity-api",
+    "order-api",
+    "cart-api"
+  ],
+  "dependencies": [
+    {"from": "checkout-api", "to": "identity-api", "protocol": "http"},
+    {"from": "checkout-api", "to": "order-api", "protocol": "http"},
+    {"from": "checkout-api", "to": "cart-api", "protocol": "http"}
+  ]
+}
+

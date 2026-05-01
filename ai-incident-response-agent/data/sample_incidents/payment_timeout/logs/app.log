@@ -1,0 +1,16 @@
+2026-04-29T09:52:12Z INFO [payment-api] deployed version=2.18.0 config_hash=a19ef21 by=release-bot
+2026-04-29T10:02:05Z INFO [payment-api] payment authorization completed latency_ms=238 trace_id=pay-0001
+2026-04-29T10:04:16Z WARN [payment-api] db connection pool wait exceeded threshold wait_ms=850 active=20 idle=0 max=20 trace_id=pay-1002
+2026-04-29T10:05:18Z WARN [payment-api] slow query detected query=insert_payment_attempt duration_ms=1420 trace_id=pay-1005
+2026-04-29T10:06:22Z ERROR [payment-api] connection pool exhausted after 1800ms active=20 max=20 request_id=req-4431 trace_id=pay-1010
+2026-04-29T10:07:03Z ERROR [payment-api] payment authorization failed error=Timeout waiting for database connection request_id=req-4438 trace_id=pay-1019
+2026-04-29T10:08:09Z ERROR [checkout-api] upstream payment-api returned 503 for POST /checkout/confirm request_id=req-4512 trace_id=chk-2004
+2026-04-29T10:09:44Z WARN [payment-api] fraud_check call timed out after 1800ms merchant_id=8841 trace_id=pay-1032
+2026-04-29T10:10:10Z ERROR [payment-api] connection pool exhausted after 1800ms active=20 max=20 request_id=req-4570 trace_id=pay-1038
+2026-04-29T10:11:21Z ERROR [checkout-api] 5xx spike detected route=/checkout/confirm rate_pct=4.8 dependency=payment-api
+2026-04-29T10:12:15Z WARN [payment-api] db connection pool wait exceeded threshold wait_ms=1700 active=20 idle=0 max=20 trace_id=pay-1049
+2026-04-29T10:13:59Z ERROR [payment-api] payment authorization failed error=Timeout waiting for database connection request_id=req-4621 trace_id=pay-1057
+2026-04-29T10:17:08Z WARN [payment-api] circuit open for notification-api after downstream timeout trace_id=pay-1068
+2026-04-29T10:20:42Z INFO [payment-api] canary rollback started target_version=2.17.6 zone=us-east-1a
+2026-04-29T10:25:31Z INFO [payment-api] canary rollback completed target_version=2.17.6 zone=us-east-1a
+

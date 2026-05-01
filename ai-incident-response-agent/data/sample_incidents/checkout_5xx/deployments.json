@@ -1,0 +1,31 @@
+[
+  {
+    "service": "checkout-api",
+    "version": "5.7.0",
+    "deployed_at": "2026-04-30T14:20:00Z",
+    "author": "release-bot",
+    "changes": [
+      "Enable auth token metadata cache",
+      "Add permission check before order submit",
+      "Add feature flag checkout_auth_cache"
+    ],
+    "files": [
+      "checkout-api/src/auth/token_cache.py",
+      "checkout-api/src/orders/submit.py",
+      "checkout-api/config/prod.yaml"
+    ]
+  },
+  {
+    "service": "identity-api",
+    "version": "3.2.1",
+    "deployed_at": "2026-04-30T11:10:00Z",
+    "author": "identity-team",
+    "changes": [
+      "Add token introspection metrics"
+    ],
+    "files": [
+      "identity-api/src/metrics.py"
+    ]
+  }
+]
+

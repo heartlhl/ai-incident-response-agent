@@ -1,0 +1,7 @@
+2026-04-29T10:03:00Z INFO [payment-db] connections active=61 idle=18 max=220
+2026-04-29T10:05:00Z WARN [payment-db] client wait increased app=payment-api wait_ms_p95=910
+2026-04-29T10:07:00Z WARN [payment-db] client wait increased app=payment-api wait_ms_p95=1630
+2026-04-29T10:10:00Z INFO [payment-db] cpu_pct=46 lock_wait_ms_p95=12 active_connections=74
+2026-04-29T10:14:00Z WARN [payment-db] client wait increased app=payment-api wait_ms_p95=1840
+2026-04-29T10:24:00Z INFO [payment-db] client wait normalized app=payment-api wait_ms_p95=310
+
